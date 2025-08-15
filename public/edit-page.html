@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chỉnh sửa Trang | JustPaste</title>
+  <link href="/dist/output.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 text-gray-800">
+  <div class="max-w-2xl mx-auto py-10 px-4">
+    <h1 class="text-3xl font-bold text-center text-orange-600 mb-4">✏️ Chỉnh sửa Trang</h1>
+
+    <form id="editPageForm" class="space-y-5">
+      <input type="text" id="title" name="title" placeholder="Tiêu đề" class="w-full border px-4 py-2 rounded" required>
+
+      <textarea id="content" name="content" rows="10" placeholder="Nội dung..." class="w-full border px-4 py-2 rounded" required></textarea>
+
+      <div class="flex gap-4">
+        <input type="text" id="author" name="author" placeholder="Tác giả" class="w-full border px-4 py-2 rounded">
+        <input type="text" id="alias" name="alias" placeholder="Alias (đường dẫn)" class="w-full border px-4 py-2 rounded" readonly>
+      </div>
+
+      <label class="inline-flex items-center">
+        <input type="checkbox" id="isPublic" name="isPublic" class="form-checkbox">
+        <span class="ml-2">Công khai</span>
+      </label>
+
+      <button type="submit" class="bg-blue-600 text-white py-2 w-full rounded hover:bg-blue-700">💾 Cập nhật</button>
+    </form>
+
+    <p id="message" class="text-center text-sm mt-3"></p>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const alias = params.get('alias');
+    const editKey = params.get('editKey');
+
+    if (!alias || !editKey) {
+      document.body.innerHTML = '<p class="text-red-500 text-center mt-10">❌ Thiếu alias hoặc editKey.</p>';
+    }
+
+    async function loadPageData() {
+      const res = await fetch(`/pages/${alias}/data?editKey=${editKey}`);
+      const data = await res.json();
+
+      if (!res.ok || !data.canEdit) {
+        document.body.innerHTML = '<p class="text-red-500 text-center mt-10">❌ Bạn không có quyền chỉnh sửa hoặc liên kết đã hết hạn.</p>';
+        return;
+      }
+
+      document.getElementById('title').value = data.title;
+      document.getElementById('content').value = data.content;
+      document.getElementById('author').value = data.author || '';
+      document.getElementById('alias').value = data.alias;
+      document.getElementById('isPublic').checked = data.isPublic ?? true;
+    }
+
+    document.getElementById('editPageForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const updatedPage = {
+        title: document.getElementById('title').value.trim(),
+        content: document.getElementById('content').value.trim(),
+        author: document.getElementById('author').value.trim(),
+        alias: document.getElementById('alias').value.trim(),
+        isPublic: document.getElementById('isPublic').checked,
+        editKey
+      };
+
+      const res = await fetch(`/pages/${alias}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedPage)
+      });
+
+      const msg = document.getElementById('message');
+      if (res.ok) {
+        msg.textContent = '✅ Trang đã được cập nhật thành công!';
+        msg.className = 'text-green-600 text-center mt-3';
+      } else {
+        const result = await res.json();
+        msg.textContent = `❌ ${result.message || 'Lỗi khi cập nhật.'}`;
+        msg.className = 'text-red-600 text-center mt-3';
+      }
+    });
+
+    loadPageData();
+  </script>
+</body>
+</html>

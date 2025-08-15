@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chi tiết Trang - JustPaste</title>
+  <link rel="icon" href="favicon.png" type="image/png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .content h1, .content h2 { font-weight: 600; margin-top: 1em; }
+    .content p { margin: 0.5em 0; line-height: 1.7; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+<!-- Navbar -->
+<header class="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-50">
+  <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+    <a href="JustPaste.html" class="text-2xl font-bold text-pink-600">JustPaste</a>
+    <nav class="space-x-6 text-sm md:text-base text-gray-700 font-medium">
+      <a href="JustPaste.html" class="hover:text-pink-600 transition">Home</a>
+      <a href="about.html" class="hover:text-pink-600 transition">About</a>
+      <a href="contact.html" class="hover:text-pink-600 transition">Contact</a>
+      <a href="terms.html" class="hover:text-pink-600 transition">Terms of Use</a>
+    </nav>
+  </div>
+</header>
+
+<!-- Nội dung chính -->
+<div class="max-w-3xl mx-auto p-6">
+  <header class="mb-8 text-center">
+    <h1 class="text-4xl font-extrabold bg-gradient-to-r from-pink-600 to-red-500 text-transparent bg-clip-text">JustPaste ✨</h1>
+  </header>
+
+  <div id="page" class="bg-white rounded-xl shadow-md p-6 space-y-4">
+    <h2 id="page-title" class="text-2xl font-bold text-gray-900"></h2>
+
+    <div id="page-meta" class="text-sm text-gray-500 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+      <div id="meta-left" class="italic"></div>
+      <div class="flex items-center space-x-2">
+        <span id="page-views" class="text-xs text-gray-600 bg-gray-100 px-2 py-1 rounded-full">👁 0 lượt xem</span>
+        <a href="#" id="edit-button" class="text-orange-500 hover:underline text-sm hidden">✏️ Edit</a>
+        <button id="report-button" class="text-red-500 hover:underline text-sm">🚨 Report</button>
+        <a href="JustPaste.html" class="text-green-600 hover:underline text-sm">➕ Tạo Trang Mới</a>
+      </div>
+    </div>
+
+    <hr class="my-3" />
+    <div id="page-content" class="content prose max-w-none"></div>
+  </div>
+</div>
+
+<!-- Popup báo cáo -->
+<div id="reportModal" class="hidden fixed inset-0 bg-black bg-opacity-40 flex justify-center items-center z-50">
+  <div class="relative bg-white p-5 rounded shadow-md w-96 space-y-3">
+    <button id="closeReportModal" class="absolute top-2 right-2 text-gray-500 hover:text-red-500 text-xl font-bold">&times;</button>
+    <form id="reportForm" class="space-y-3">
+      <h2 class="text-xl font-bold text-gray-800">Báo cáo nội dung</h2>
+      <input type="email" name="email" placeholder="Email của bạn" required class="w-full border px-3 py-2 rounded" />
+      <textarea name="message" placeholder="Nội dung báo cáo" required class="w-full border px-3 py-2 rounded"></textarea>
+      <button class="bg-red-500 text-white px-4 py-2 rounded w-full">Gửi báo cáo</button>
+    </form>
+  </div>
+</div>
+
+<!-- Script -->
+<script>
+  async function loadPage() {
+    const alias = window.location.pathname.split("/p/")[1];
+
+    if (!alias) {
+      document.getElementById("page").innerHTML = "<p class='text-red-500'>Không tìm thấy alias.</p>";
+      return;
+    }
+
+    const res = await fetch(`/pages/${alias}/data`);
+    if (!res.ok) {
+      document.getElementById("page").innerHTML = "<p class='text-red-500'>Không tìm thấy trang.</p>";
+      return;
+    }
+
+    const data = await res.json();
+    document.getElementById("page-title").textContent = data.title || "(Không có tiêu đề)";
+    document.getElementById("meta-left").textContent = `🖋 Tác giả: ${data.author || "Không rõ"} • 🕒 ${new Date(data.createdAt).toLocaleDateString()}`;
+    document.getElementById("page-content").innerHTML = data.content;
+    document.getElementById("page-views").textContent = `👁 ${data.views || 0} lượt xem`;
+  }
+
+  document.addEventListener("DOMContentLoaded", loadPage);
+
+  document.getElementById("report-button").addEventListener("click", () => {
+    document.getElementById("reportModal").classList.remove("hidden");
+  });
+
+  document.getElementById("closeReportModal").addEventListener("click", () => {
+    document.getElementById("reportModal").classList.add("hidden");
+  });
+
+  document.getElementById("reportForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const alias = window.location.pathname.split("/p/")[1];
+    const email = form.email.value;
+    const message = form.message.value;
+
+    const res = await fetch(`/pages/${alias}/report`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ alias, email, message })
+    });
+
+    const result = await res.json();
+    alert(result.message || "Đã gửi báo cáo.");
+    document.getElementById("reportModal").classList.add("hidden");
+  });
+</script>
+
+<!-- Footer -->
+<footer class="bg-white border-t mt-16 py-6 text-center text-sm text-gray-600">
+  <div class="container mx-auto space-y-2">
+    <p>&copy; 2025 <span class="text-pink-600 font-semibold">JustPaste</span>. All rights reserved.</p>
+    <p>Made with <span class="text-red-500">❤️</span> by <span class="font-semibold text-gray-800">M-Q</span>.</p>
+  </div>
+</footer>
+
+</body>
+</html>

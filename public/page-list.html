@@ -1,0 +1,54 @@
+<!-- page-list.html -->
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Danh sách trang | JustPaste</title>
+  <link rel="icon" href="favicon.png" type="image/png" />
+  <link href="/dist/output.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+  <div class="max-w-4xl mx-auto py-10 px-4">
+    <h1 class="text-3xl font-bold text-red-600 mb-2">Danh sách các trang đã xuất bản</h1>
+    <p class="text-gray-600 mb-6">Những nội dung được chia sẻ công khai trên nền tảng JustPaste.</p>
+
+    <div id="pagesList" class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      <!-- Trang sẽ được render tại đây -->
+    </div>
+
+    <p id="emptyMessage" class="text-center text-gray-500 mt-6 hidden">Chưa có trang nào được tạo.</p>
+  </div>
+
+  <script>
+    async function loadPages() {
+      const res = await fetch('/pages');
+      const pages = await res.json();
+      const container = document.getElementById('pagesList');
+      const emptyMessage = document.getElementById('emptyMessage');
+
+      if (!pages || pages.length === 0) {
+        emptyMessage.classList.remove('hidden');
+        return;
+      }
+
+      pages.forEach(page => {
+        const card = document.createElement('div');
+        card.className = 'bg-white shadow-md rounded p-4 border-l-4 border-blue-600';
+
+        card.innerHTML = `
+          <h2 class="text-xl font-semibold text-black mb-2">${page.title || 'Không có tiêu đề'}</h2>
+          <p class="text-sm text-gray-600">👤 ${page.author || 'Ẩn danh'}</p>
+          <p class="text-sm text-gray-500 italic">🕒 ${new Date(page.createdAt).toLocaleString()}</p>
+          <a href="/pages/${page.alias}" class="inline-block mt-3 text-blue-600 hover:underline font-medium">🔗 Xem chi tiết</a>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    loadPages();
+  </script>
+</body>
+</html>
